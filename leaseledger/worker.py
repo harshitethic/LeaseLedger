@@ -113,7 +113,13 @@ class Worker:
             try:
                 self.handler(lease.payload)
             except Exception as exc:
-                error = f"{type(exc).__name__}: {exc}"[:500]
+                # Reporting a handler failure must not itself abandon the lease.
+                try:
+                    message = str(exc)
+                except Exception:
+                    message = "<exception message unavailable>"
+                error = f"{type(exc).__name__}: {message}"[:500]
+                error = error.encode("utf-8", errors="backslashreplace").decode("utf-8")[:500]
             finally:
                 heartbeat_stop.set()
                 thread.join(timeout=max(1, self.lease_seconds))
