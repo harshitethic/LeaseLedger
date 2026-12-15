@@ -24,9 +24,7 @@ class WorkerErrorReportingTests(unittest.TestCase):
         def handler(_):
             raise error
 
-        stats = Worker(self.store, handler, lease_seconds=3, backoff_seconds=60).run(
-            max_jobs=1
-        )
+        stats = Worker(self.store, handler, lease_seconds=3, backoff_seconds=60).run(max_jobs=1)
         self.assertEqual((stats.claimed, stats.failed, stats.stale), (1, 1, 0))
         state = self.store.get(job.job_id)
         self.assertEqual(state["attempts"], 1)
