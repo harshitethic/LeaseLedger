@@ -36,6 +36,16 @@ class EnqueueResult:
     created: bool
 
 
+def _finite_number(value: Any) -> bool:
+    """Accept only built-in numbers that can be represented as finite floats."""
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 class Store:
     """Multi-process queue with transactionally fenced acknowledgements."""
 
@@ -56,10 +66,9 @@ class Store:
         observed = self.clock()
         if type(observed) not in (int, float):
             raise ValueError("Clock must return a numeric Unix timestamp")
-        value = float(observed)
-        if not math.isfinite(value) or value < 0:
+        if not _finite_number(observed) or observed < 0:
             raise ValueError("Clock must return a positive finite Unix timestamp")
-        return value
+        return float(observed)
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
@@ -173,7 +182,7 @@ class Store:
             not -1000 <= priority <= 1000
             or not 1 <= max_attempts <= 100
             or type(delay) not in (int, float)
-            or not math.isfinite(delay)
+            or not _finite_number(delay)
             or not 0 <= delay <= 86400 * 365
         ):
             raise ValueError("Invalid enqueue options")
@@ -209,7 +218,7 @@ class Store:
             not self._valid_owner(owner)
             or type(lease_seconds) not in (int, float)
             or not 1 <= lease_seconds <= 86400
-            or not math.isfinite(lease_seconds)
+            or not _finite_number(lease_seconds)
         ):
             raise ValueError("Invalid lease parameters")
         if topic is not None and not self._valid_topic(topic):
@@ -278,7 +287,7 @@ class Store:
     def heartbeat(self, lease: Lease, *, extend_seconds: float = 30) -> bool:
         if (
             type(extend_seconds) not in (int, float)
-            or not math.isfinite(extend_seconds)
+            or not _finite_number(extend_seconds)
             or not 1 <= extend_seconds <= 86400
         ):
             raise ValueError("Invalid heartbeat interval")
@@ -318,8 +327,8 @@ class Store:
         if (
             type(base_delay) not in (int, float)
             or type(max_delay) not in (int, float)
-            or not math.isfinite(base_delay)
-            or not math.isfinite(max_delay)
+            or not _finite_number(base_delay)
+            or not _finite_number(max_delay)
             or base_delay < 0
             or max_delay < base_delay
         ):

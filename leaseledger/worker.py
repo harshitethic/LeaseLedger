@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import logging
-import math
 import threading
 import uuid
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from .store import Lease, Store
+from .store import Lease, Store, _finite_number
 
 log = logging.getLogger(__name__)
 
@@ -42,13 +41,13 @@ class Worker:
     ) -> None:
         if (
             type(lease_seconds) not in (int, float)
-            or not math.isfinite(lease_seconds)
+            or not _finite_number(lease_seconds)
             or not 3 <= lease_seconds <= 86400
         ):
             raise ValueError("Lease interval must be >=3 seconds")
         if (
             type(poll_seconds) not in (int, float)
-            or not math.isfinite(poll_seconds)
+            or not _finite_number(poll_seconds)
             or not 0.01 <= poll_seconds <= 60
         ):
             raise ValueError("Invalid poll interval")
@@ -60,7 +59,7 @@ class Worker:
             raise ValueError("Invalid worker topic")
         if (
             type(backoff_seconds) not in (int, float)
-            or not math.isfinite(backoff_seconds)
+            or not _finite_number(backoff_seconds)
             or not 0 <= backoff_seconds <= 3600
         ):
             raise ValueError("Invalid worker backoff interval")
